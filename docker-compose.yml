@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # Aplicación BioTraining
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://biotraining:biotraining_pass@db:5432/biotraining_db
+      - REDIS_URL=redis://redis:6379/0
+      - N8N_API_URL=${N8N_API_URL}
+      - N8N_API_KEY=${N8N_API_KEY}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+      - DEBUG=False
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - biotraining-network
+
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=biotraining
+      - POSTGRES_PASSWORD=biotraining_pass
+      - POSTGRES_DB=biotraining_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - biotraining-network
+
+  # Redis para caché
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - biotraining-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  biotraining-network:
+    driver: bridge
